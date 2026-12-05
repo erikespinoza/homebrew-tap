@@ -7,14 +7,14 @@ class Keymaster < Formula
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.04/keymaster-2026.12.04-darwin-arm64.tar.gz"
-      sha256 "2296ef477ec06cf672269f2099cc54357e7a5c93aa01aee3d0584c890a1e773e"
+      sha256 "8e2866d93ce8eec5f8d1d224aae36203bb97444821a0c746c884dcb0667492c5"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
       url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.04/keymaster-2026.12.04-linux-amd64.tar.gz"
-      sha256 "d379a46170d6fd1fbbc2741d178908a9cda98a90b5c129f2bed39ad4131b0943"
+      sha256 "0f241df6b8cf80ffd3f357c77afa600030e463b9abbadbd027fdaa685e4fcb5d"
     end
   end
 
