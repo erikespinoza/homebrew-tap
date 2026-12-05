@@ -28,7 +28,7 @@ jobs:
       - name: Check upstream commit and date
         id: check
         run: |
-          UPSTREAM_API="https://api.github.com/repos/erikespinoza/huproxy/commits/master"
+          UPSTREAM_API="https://api.github.com/repos/ThomasHabets/huproxy/commits/master"
           RESP=$(curl -s -H "Accept: application/vnd.github.v3+json" "$UPSTREAM_API")
           LATEST_SHA=$(echo "$RESP" | jq -r '.sha')
           COMMIT_DATE=$(echo "$RESP" | jq -r '.commit.committer.date')
@@ -69,7 +69,7 @@ jobs:
       - name: Checkout huproxy
         uses: actions/checkout@v7
         with:
-          repository: erikespinoza/huproxy
+          repository: ThomasHabets/huproxy
           ref: ${{ needs.check-commit.outputs.sha }}
           path: huproxy-src
 
@@ -131,7 +131,7 @@ jobs:
           tag_name: "huproxyclient-${{ needs.check-commit.outputs.version }}"
           name: "Huproxyclient ${{ needs.check-commit.outputs.version }}"
           body: |
-            Automated build tracking erikespinoza/huproxy commit ${{ needs.check-commit.outputs.sha }}.
+            Automated build tracking ThomasHabets/huproxy commit ${{ needs.check-commit.outputs.sha }}.
             
             ### Checksums (SHA-256)
             - `huproxyclient-${{ needs.check-commit.outputs.version }}-darwin-arm64.tar.gz`: `${{ steps.checksums.outputs.darwin_arm64_sha }}`

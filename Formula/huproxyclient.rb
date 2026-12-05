@@ -1,7 +1,7 @@
 # commit: afd48f23282f83e973704b451800e961a2dbcb71
 class Huproxyclient < Formula
   desc "Client for huproxy, an HTTPS and WebSocket-based proxy"
-  homepage "https://github.com/erikespinoza/huproxy"
+  homepage "https://github.com/ThomasHabets/huproxy"
   version "2026.10.02"
 
   on_macos do
