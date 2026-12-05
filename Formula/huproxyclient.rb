@@ -1,20 +1,20 @@
-# commit: afd48f23282f83e973704b451800e961a2dbcb71
+# commit: b7caad11d98acbcce67499cc85c3565885a478ec
 class Huproxyclient < Formula
   desc "Client for huproxy, an HTTPS and WebSocket-based proxy"
   homepage "https://github.com/ThomasHabets/huproxy"
-  version "2026.10.02"
+  version "2026.12.05"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.10.02/huproxyclient-2026.10.02-darwin-arm64.tar.gz"
-      sha256 "f747635a05a0e663be04720c8e730128195c6725564d4a6511e1c7c350e7b70b"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.12.05/huproxyclient-2026.12.05-darwin-arm64.tar.gz"
+      sha256 "0065a451e9cfa42bb318d6390b711c3f9a31141a10cb4fa902a53b045ad748e6"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.10.02/huproxyclient-2026.10.02-linux-amd64.tar.gz"
-      sha256 "6321ab1ab1b7e09c55b796c7e1800420489c245e5d1b3ed6f28ec90b17600dc9"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.12.05/huproxyclient-2026.12.05-linux-amd64.tar.gz"
+      sha256 "c76ec20d950b97d5ba23c2173b9b23beff83ce83006b2c121c7ff158096a69ac"
     end
   end
 
