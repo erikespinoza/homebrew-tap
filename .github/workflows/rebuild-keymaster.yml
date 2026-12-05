@@ -23,7 +23,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - name: Checkout Homebrew Tap
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check upstream commit and date
         id: check
@@ -70,17 +70,18 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y pkg-config libudev-dev libpcsclite-dev
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: 'stable'
-
       - name: Checkout upstream Keymaster
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Cloud-Foundations/keymaster
           ref: ${{ needs.check-commit.outputs.sha }}
           path: keymaster-src
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache-dependency-path: 'keymaster-src/go.sum'
 
       - name: Build Keymaster binary
         working-directory: keymaster-src
@@ -92,7 +93,7 @@ jobs:
           shasum -a 256 "$TAR_NAME" > "$TAR_NAME.sha256"
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keymaster-${{ matrix.os }}-${{ matrix.arch }}
           path: |
@@ -106,12 +107,12 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout Tap Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -129,7 +130,7 @@ jobs:
           echo "linux_amd64_sha=$LINUX_AMD64_SHA" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: "keymaster-${{ needs.check-commit.outputs.version }}"
           name: "Keymaster ${{ needs.check-commit.outputs.version }}"

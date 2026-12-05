@@ -2,6 +2,12 @@
 
 All notable changes to the `erikespinoza/homebrew-tap` repository will be documented in this file.
 
+## [2026.12.05] - Upgrade GitHub Actions to Node 24 & Enable Go Module Caching
+
+### Changed
+- **Node 24 Action Upgrades**: Updated GitHub Actions across `.github/workflows/rebuild-huproxyclient.yml`, `.github/workflows/rebuild-keymaster.yml`, and `.github/workflows/update-wireproxy.yml` to Node 24–native major versions (`actions/checkout@v7`, `actions/setup-go@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, and `softprops/action-gh-release@v3`).
+- **Go Module Caching**: Reordered upstream checkout ahead of `Set up Go` in `rebuild-huproxyclient.yml` and `rebuild-keymaster.yml` and configured `cache-dependency-path` (`huproxy-src/go.sum` and `keymaster-src/go.sum`) so `actions/setup-go@v7` resolves the upstream lockfile cleanly.
+
 ## [2026.10.30] - Add AGENTS.md Operational Guidelines
 
 ### Added

@@ -23,7 +23,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - name: Checkout Homebrew Tap
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check upstream commit and date
         id: check
@@ -66,17 +66,18 @@ jobs:
             arch: amd64
     runs-on: ${{ matrix.runner }}
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: 'stable'
-
       - name: Checkout huproxy
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erikespinoza/huproxy
           ref: ${{ needs.check-commit.outputs.sha }}
           path: huproxy-src
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+          cache-dependency-path: 'huproxy-src/go.sum'
 
       - name: Build huproxyclient binary
         working-directory: huproxy-src
@@ -88,7 +89,7 @@ jobs:
           shasum -a 256 "$TAR_NAME" > "$TAR_NAME.sha256"
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: huproxyclient-${{ matrix.os }}-${{ matrix.arch }}
           path: |
@@ -102,12 +103,12 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout Tap Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -125,7 +126,7 @@ jobs:
           echo "linux_amd64_sha=$LINUX_AMD64_SHA" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: "huproxyclient-${{ needs.check-commit.outputs.version }}"
           name: "Huproxyclient ${{ needs.check-commit.outputs.version }}"
