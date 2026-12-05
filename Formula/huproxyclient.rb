@@ -7,14 +7,14 @@ class Huproxyclient < Formula
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.10.02/huproxyclient-2026.10.02-darwin-arm64.tar.gz"
-      sha256 "0f16876705c2e942e565bfcd72999985f9177deea2109cc32c804519c9f1c90f"
+      sha256 "f747635a05a0e663be04720c8e730128195c6725564d4a6511e1c7c350e7b70b"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
       url "https://github.com/erikespinoza/homebrew-tap/releases/download/huproxyclient-2026.10.02/huproxyclient-2026.10.02-linux-amd64.tar.gz"
-      sha256 "73a812293f217499890ee876a1c85bd0740a91d2138ee3aa482be2362e5d7d00"
+      sha256 "6321ab1ab1b7e09c55b796c7e1800420489c245e5d1b3ed6f28ec90b17600dc9"
     end
   end
 
