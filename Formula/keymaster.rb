@@ -1,20 +1,20 @@
-# commit: 6bde31ad92481b4cc2479133d8ad1338c2a3bbe2
+# commit: c9bedca1ebf9772bb8c8133699a43aa401c00b53
 class Keymaster < Formula
   desc "Keymaster client for short-lived certificate management"
   homepage "https://github.com/Cloud-Foundations/keymaster"
-  version "2026.12.04"
+  version "2026.12.07"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.04/keymaster-2026.12.04-darwin-arm64.tar.gz"
-      sha256 "8e2866d93ce8eec5f8d1d224aae36203bb97444821a0c746c884dcb0667492c5"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.07/keymaster-2026.12.07-darwin-arm64.tar.gz"
+      sha256 "a18189fedd2d6d604b8120b8c1cc22b5db2a99ab97c75c62d8e7f1fe2551b429"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.04/keymaster-2026.12.04-linux-amd64.tar.gz"
-      sha256 "0f241df6b8cf80ffd3f357c77afa600030e463b9abbadbd027fdaa685e4fcb5d"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/keymaster-2026.12.07/keymaster-2026.12.07-linux-amd64.tar.gz"
+      sha256 "31311e572106f6626303bde561faa04e80f418f848df3ee9905452686dae241f"
     end
   end
 
