@@ -2,6 +2,17 @@
 
 All notable changes to the `erikespinoza/homebrew-tap` repository will be documented in this file.
 
+## [2026.12.20] - Sync `huproxyclient` Upstream Documentation
+
+### Changed
+- **`README.md`**: Updated `huproxyclient` upstream source link from `erikespinoza/huproxy` to `ThomasHabets/huproxy` to match `Formula/huproxyclient.rb` and `.github/workflows/rebuild-huproxyclient.yml`.
+
+## [2026.12.05] - Switch `huproxyclient` Upstream to `ThomasHabets/huproxy`
+
+### Changed
+- **`Formula/huproxyclient.rb`**: Updated `homepage` from `https://github.com/erikespinoza/huproxy` to `https://github.com/ThomasHabets/huproxy` (`cff3428`) and released `2026.12.05` (`eeb0937`).
+- **`.github/workflows/rebuild-huproxyclient.yml`**: Updated upstream API URL, checkout repository, and release body to track `ThomasHabets/huproxy:master` (`cff3428`).
+
 ## [2026.12.05] - Upgrade GitHub Actions to Node 24 & Enable Go Module Caching
 
 ### Changed

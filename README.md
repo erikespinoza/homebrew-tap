@@ -7,7 +7,7 @@ This tap provides pre-built binaries for macOS Apple Silicon (`darwin/arm64`) an
 | Package | Upstream Source | Description |
 | :--- | :--- | :--- |
 | **`keymaster`** | [Cloud-Foundations/keymaster](https://github.com/Cloud-Foundations/keymaster) | Keymaster client for short-lived certificate management |
-| **`huproxyclient`** | [erikespinoza/huproxy](https://github.com/erikespinoza/huproxy) | HTTP/WebSocket proxy client |
+| **`huproxyclient`** | [ThomasHabets/huproxy](https://github.com/ThomasHabets/huproxy) | HTTP/WebSocket proxy client |
 | **`wireproxy`** | [windtf/wireproxy](https://github.com/windtf/wireproxy) | Wireguard client that exposes itself as a socks5/http proxy |
 
 ---
