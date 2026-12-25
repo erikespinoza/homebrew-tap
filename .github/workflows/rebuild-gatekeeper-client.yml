@@ -1,4 +1,4 @@
-name: Rebuild ssh-relay-helper
+name: Rebuild gatekeeper-client
 
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
       - name: Check upstream commit and date
         id: check
         run: |
-          UPSTREAM_API="https://api.github.com/repos/erikespinoza/ssh-relay/commits/master"
+          UPSTREAM_API="https://api.github.com/repos/erikespinoza/gatekeeper/commits/main"
           RESP=$(curl -s -H "Accept: application/vnd.github.v3+json" "$UPSTREAM_API")
           LATEST_SHA=$(echo "$RESP" | jq -r '.sha')
           COMMIT_DATE=$(echo "$RESP" | jq -r '.commit.committer.date')
@@ -40,7 +40,7 @@ jobs:
           echo "Version: $VERSION"
 
           # Extract recorded commit SHA from Formula
-          CURRENT_SHA=$(grep -E '^\s*# commit: ' Formula/ssh-relay-helper.rb | head -1 | awk '{print $3}')
+          CURRENT_SHA=$(grep -E '^\s*# commit: ' Formula/gatekeeper-client.rb | head -1 | awk '{print $3}')
           echo "Current Formula SHA: $CURRENT_SHA"
 
           FORCE="${{ github.event.inputs.force_build }}"
@@ -66,36 +66,35 @@ jobs:
             arch: amd64
     runs-on: ${{ matrix.runner }}
     steps:
-      - name: Checkout erikespinoza/ssh-relay
+      - name: Checkout erikespinoza/gatekeeper
         uses: actions/checkout@v7
         with:
-          repository: erikespinoza/ssh-relay
+          repository: erikespinoza/gatekeeper
           ref: ${{ needs.check-commit.outputs.sha }}
-          path: ssh-relay-src
+          path: gatekeeper-src
 
-      - name: Set up Bazel
-        uses: bazel-contrib/setup-bazel@0.19.2
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          bazelisk-cache: true
-          repository-cache: true
+          go-version-file: gatekeeper-src/go.mod
+          cache-dependency-path: gatekeeper-src/go.sum
 
-      - name: Build pure-Go ssh_relay_helper (CGO_ENABLED=0)
-        working-directory: ssh-relay-src
+      - name: Build pure-Go gatekeeper-client (CGO_ENABLED=0)
+        working-directory: gatekeeper-src
         run: |
-          bazel build --@rules_go//go/config:pure=true //helper/cmd:ssh_relay_helper
-          cp bazel-bin/helper/cmd/ssh_relay_helper_/ssh_relay_helper ssh_relay_helper
-          chmod 0755 ssh_relay_helper
-          TAR_NAME="ssh-relay-helper-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz"
-          tar -czf "../$TAR_NAME" ssh_relay_helper
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o gatekeeper-client ./cmd/gatekeeper-client
+          chmod 0755 gatekeeper-client
+          TAR_NAME="gatekeeper-client-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz"
+          tar -czf "../$TAR_NAME" gatekeeper-client
           cd ..
           shasum -a 256 "$TAR_NAME" > "$TAR_NAME.sha256"
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: ssh-relay-helper-${{ matrix.os }}-${{ matrix.arch }}
+          name: gatekeeper-client-${{ matrix.os }}-${{ matrix.arch }}
           path: |
-            ssh-relay-helper-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz*
+            gatekeeper-client-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz*
 
   publish-and-update-formula:
     needs: [check-commit, build]
@@ -122,22 +121,22 @@ jobs:
         id: checksums
         run: |
           VERSION="${{ needs.check-commit.outputs.version }}"
-          DARWIN_ARM64_SHA=$(cat dist/ssh-relay-helper-${VERSION}-darwin-arm64.tar.gz.sha256 | awk '{print $1}')
-          LINUX_AMD64_SHA=$(cat dist/ssh-relay-helper-${VERSION}-linux-amd64.tar.gz.sha256 | awk '{print $1}')
+          DARWIN_ARM64_SHA=$(cat dist/gatekeeper-client-${VERSION}-darwin-arm64.tar.gz.sha256 | awk '{print $1}')
+          LINUX_AMD64_SHA=$(cat dist/gatekeeper-client-${VERSION}-linux-amd64.tar.gz.sha256 | awk '{print $1}')
           echo "darwin_arm64_sha=$DARWIN_ARM64_SHA" >> $GITHUB_OUTPUT
           echo "linux_amd64_sha=$LINUX_AMD64_SHA" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "ssh-relay-helper-${{ needs.check-commit.outputs.version }}"
-          name: "ssh-relay-helper ${{ needs.check-commit.outputs.version }}"
+          tag_name: "gatekeeper-client-${{ needs.check-commit.outputs.version }}"
+          name: "gatekeeper-client ${{ needs.check-commit.outputs.version }}"
           body: |
-            Automated pure-Go (`CGO_ENABLED=0` / `--@rules_go//go/config:pure=true`) build tracking erikespinoza/ssh-relay commit ${{ needs.check-commit.outputs.sha }}.
+            Automated pure-Go (`CGO_ENABLED=0`) build tracking erikespinoza/gatekeeper commit ${{ needs.check-commit.outputs.sha }}.
 
             ### Checksums (SHA-256)
-            - `ssh-relay-helper-${{ needs.check-commit.outputs.version }}-darwin-arm64.tar.gz`: `${{ steps.checksums.outputs.darwin_arm64_sha }}`
-            - `ssh-relay-helper-${{ needs.check-commit.outputs.version }}-linux-amd64.tar.gz`: `${{ steps.checksums.outputs.linux_amd64_sha }}`
+            - `gatekeeper-client-${{ needs.check-commit.outputs.version }}-darwin-arm64.tar.gz`: `${{ steps.checksums.outputs.darwin_arm64_sha }}`
+            - `gatekeeper-client-${{ needs.check-commit.outputs.version }}-linux-amd64.tar.gz`: `${{ steps.checksums.outputs.linux_amd64_sha }}`
           files: |
             dist/*.tar.gz
             dist/*.sha256
@@ -153,7 +152,7 @@ jobs:
           import sys, re
 
           version, commit_sha, darwin_sha, linux_sha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-          path = "Formula/ssh-relay-helper.rb"
+          path = "Formula/gatekeeper-client.rb"
           with open(path, "r") as f:
               content = f.read()
 
@@ -163,9 +162,9 @@ jobs:
               content = f"# commit: {commit_sha}\n" + content
 
           content = re.sub(r'version "[^"]+"', f'version "{version}"', content, count=1)
-          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/ssh-relay-helper-)[^/]+(/ssh-relay-helper-)[^/]+(-darwin-arm64\.tar\.gz")',
+          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-)[^/]+(/gatekeeper-client-)[^/]+(-darwin-arm64\.tar\.gz")',
                            rf'\g<1>{version}\g<2>{version}\g<3>', content)
-          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/ssh-relay-helper-)[^/]+(/ssh-relay-helper-)[^/]+(-linux-amd64\.tar\.gz")',
+          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-)[^/]+(/gatekeeper-client-)[^/]+(-linux-amd64\.tar\.gz")',
                            rf'\g<1>{version}\g<2>{version}\g<3>', content)
 
           content = re.sub(r'(if Hardware::CPU\.arm\?\n\s+url [^\n]+\n\s+sha256 ")[^"]+(")',
@@ -184,12 +183,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Formula/ssh-relay-helper.rb
+          git add Formula/gatekeeper-client.rb
           if git diff --staged --quiet; then
-            echo "No changes in Formula/ssh-relay-helper.rb to commit."
+            echo "No changes in Formula/gatekeeper-client.rb to commit."
             exit 0
           fi
-          git commit -m "chore(formula): update ssh-relay-helper to ${{ needs.check-commit.outputs.version }}"
+          git commit -m "chore(formula): update gatekeeper-client to ${{ needs.check-commit.outputs.version }}"
 
           MAX_RETRIES=3
           for i in $(seq 1 $MAX_RETRIES); do

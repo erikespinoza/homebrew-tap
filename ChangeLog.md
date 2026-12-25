@@ -2,6 +2,15 @@
 
 All notable changes to the `erikespinoza/homebrew-tap` repository will be documented in this file.
 
+## [2026.12.25] - Replace `ssh-relay-helper` with `gatekeeper-client`
+
+### Added
+- **`Formula/gatekeeper-client.rb`**: Pre-built pure-Go (`CGO_ENABLED=0`) formula for `gatekeeper-client` supporting `darwin/arm64` and `linux/amd64`, tracking `erikespinoza/gatekeeper:main`.
+- **`.github/workflows/rebuild-gatekeeper-client.yml`**: Scheduled weekly workflow (Wednesday at 04:23 UTC, `23 4 * * 3`) building `./cmd/gatekeeper-client` with `CGO_ENABLED=0 -trimpath`, publishing releases, and updating `Formula/gatekeeper-client.rb` under the `tap-formula-update` concurrency group.
+
+### Removed
+- Removed `Formula/ssh-relay-helper.rb` and `.github/workflows/rebuild-ssh-relay-helper.yml`.
+
 ## [2026.12.24] - Add `ssh-relay-helper` Formula & Pure-Go Bazel Rebuild Workflow
 
 ### Added
