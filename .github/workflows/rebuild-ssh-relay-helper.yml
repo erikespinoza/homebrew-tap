@@ -1,0 +1,206 @@
+name: Rebuild ssh-relay-helper
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: 'Force build even if commit has not changed (true/false)'
+        required: false
+        default: 'false'
+  schedule:
+    # Run weekly on Wednesday at 04:23 UTC (staggered off-peak)
+    - cron: '23 4 * * 3'
+
+permissions:
+  contents: write
+
+jobs:
+  check-commit:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout Homebrew Tap
+        uses: actions/checkout@v7
+
+      - name: Check upstream commit and date
+        id: check
+        run: |
+          UPSTREAM_API="https://api.github.com/repos/erikespinoza/ssh-relay/commits/master"
+          RESP=$(curl -s -H "Accept: application/vnd.github.v3+json" "$UPSTREAM_API")
+          LATEST_SHA=$(echo "$RESP" | jq -r '.sha')
+          COMMIT_DATE=$(echo "$RESP" | jq -r '.commit.committer.date')
+
+          # Form CalVer version: YYYY.MM.DD
+          VERSION=$(date -u -d "$COMMIT_DATE" +%Y.%m.%d)
+          echo "Latest SHA: $LATEST_SHA"
+          echo "Commit Date: $COMMIT_DATE"
+          echo "Version: $VERSION"
+
+          # Extract recorded commit SHA from Formula
+          CURRENT_SHA=$(grep -E '^\s*# commit: ' Formula/ssh-relay-helper.rb | head -1 | awk '{print $3}')
+          echo "Current Formula SHA: $CURRENT_SHA"
+
+          FORCE="${{ github.event.inputs.force_build }}"
+          if [ "$FORCE" = "true" ] || [ "$CURRENT_SHA" != "$LATEST_SHA" ]; then
+            echo "should_build=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_build=false" >> $GITHUB_OUTPUT
+          fi
+          echo "sha=$LATEST_SHA" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+  build:
+    needs: check-commit
+    if: needs.check-commit.outputs.should_build == 'true'
+    strategy:
+      matrix:
+        include:
+          - runner: macos-latest
+            os: darwin
+            arch: arm64
+          - runner: ubuntu-latest
+            os: linux
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout erikespinoza/ssh-relay
+        uses: actions/checkout@v7
+        with:
+          repository: erikespinoza/ssh-relay
+          ref: ${{ needs.check-commit.outputs.sha }}
+          path: ssh-relay-src
+
+      - name: Set up Bazel
+        uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+
+      - name: Build pure-Go ssh_relay_helper (CGO_ENABLED=0)
+        working-directory: ssh-relay-src
+        run: |
+          bazel build --@rules_go//go/config:pure=true //helper/cmd:ssh_relay_helper
+          cp bazel-bin/helper/cmd/ssh_relay_helper_/ssh_relay_helper ssh_relay_helper
+          chmod 0755 ssh_relay_helper
+          TAR_NAME="ssh-relay-helper-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz"
+          tar -czf "../$TAR_NAME" ssh_relay_helper
+          cd ..
+          shasum -a 256 "$TAR_NAME" > "$TAR_NAME.sha256"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ssh-relay-helper-${{ matrix.os }}-${{ matrix.arch }}
+          path: |
+            ssh-relay-helper-${{ needs.check-commit.outputs.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz*
+
+  publish-and-update-formula:
+    needs: [check-commit, build]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tap-formula-update
+      cancel-in-progress: false
+    steps:
+      - name: Checkout Tap Repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Inspect artifacts
+        run: ls -la dist/
+
+      - name: Read checksums
+        id: checksums
+        run: |
+          VERSION="${{ needs.check-commit.outputs.version }}"
+          DARWIN_ARM64_SHA=$(cat dist/ssh-relay-helper-${VERSION}-darwin-arm64.tar.gz.sha256 | awk '{print $1}')
+          LINUX_AMD64_SHA=$(cat dist/ssh-relay-helper-${VERSION}-linux-amd64.tar.gz.sha256 | awk '{print $1}')
+          echo "darwin_arm64_sha=$DARWIN_ARM64_SHA" >> $GITHUB_OUTPUT
+          echo "linux_amd64_sha=$LINUX_AMD64_SHA" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "ssh-relay-helper-${{ needs.check-commit.outputs.version }}"
+          name: "ssh-relay-helper ${{ needs.check-commit.outputs.version }}"
+          body: |
+            Automated pure-Go (`CGO_ENABLED=0` / `--@rules_go//go/config:pure=true`) build tracking erikespinoza/ssh-relay commit ${{ needs.check-commit.outputs.sha }}.
+
+            ### Checksums (SHA-256)
+            - `ssh-relay-helper-${{ needs.check-commit.outputs.version }}-darwin-arm64.tar.gz`: `${{ steps.checksums.outputs.darwin_arm64_sha }}`
+            - `ssh-relay-helper-${{ needs.check-commit.outputs.version }}-linux-amd64.tar.gz`: `${{ steps.checksums.outputs.linux_amd64_sha }}`
+          files: |
+            dist/*.tar.gz
+            dist/*.sha256
+
+      - name: Update Formula
+        run: |
+          VERSION="${{ needs.check-commit.outputs.version }}"
+          COMMIT_SHA="${{ needs.check-commit.outputs.sha }}"
+          DARWIN_SHA="${{ steps.checksums.outputs.darwin_arm64_sha }}"
+          LINUX_SHA="${{ steps.checksums.outputs.linux_amd64_sha }}"
+
+          cat << 'EOF' > update_formula.py
+          import sys, re
+
+          version, commit_sha, darwin_sha, linux_sha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+          path = "Formula/ssh-relay-helper.rb"
+          with open(path, "r") as f:
+              content = f.read()
+
+          if "# commit: " in content:
+              content = re.sub(r'# commit: [^\n]+', f'# commit: {commit_sha}', content)
+          else:
+              content = f"# commit: {commit_sha}\n" + content
+
+          content = re.sub(r'version "[^"]+"', f'version "{version}"', content, count=1)
+          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/ssh-relay-helper-)[^/]+(/ssh-relay-helper-)[^/]+(-darwin-arm64\.tar\.gz")',
+                           rf'\g<1>{version}\g<2>{version}\g<3>', content)
+          content = re.sub(r'(url "https://github.com/erikespinoza/homebrew-tap/releases/download/ssh-relay-helper-)[^/]+(/ssh-relay-helper-)[^/]+(-linux-amd64\.tar\.gz")',
+                           rf'\g<1>{version}\g<2>{version}\g<3>', content)
+
+          content = re.sub(r'(if Hardware::CPU\.arm\?\n\s+url [^\n]+\n\s+sha256 ")[^"]+(")',
+                           rf'\g<1>{darwin_sha}\g<2>', content)
+          content = re.sub(r'(if Hardware::CPU\.intel\?\n\s+url [^\n]+\n\s+sha256 ")[^"]+(")',
+                           rf'\g<1>{linux_sha}\g<2>', content)
+
+          with open(path, "w") as f:
+              f.write(content)
+          EOF
+
+          python3 update_formula.py "$VERSION" "$COMMIT_SHA" "$DARWIN_SHA" "$LINUX_SHA"
+          rm update_formula.py
+
+      - name: Commit and push updated Formula with bounded retry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/ssh-relay-helper.rb
+          if git diff --staged --quiet; then
+            echo "No changes in Formula/ssh-relay-helper.rb to commit."
+            exit 0
+          fi
+          git commit -m "chore(formula): update ssh-relay-helper to ${{ needs.check-commit.outputs.version }}"
+
+          MAX_RETRIES=3
+          for i in $(seq 1 $MAX_RETRIES); do
+            echo "Attempt $i: Rebasing on remote main and pushing..."
+            if git pull --rebase origin main && git push origin main; then
+              echo "Successfully pushed formula update to main"
+              exit 0
+            fi
+            if [ "$i" -eq "$MAX_RETRIES" ]; then
+              echo "Failed to push to main after $MAX_RETRIES attempts"
+              exit 1
+            fi
+            sleep 2
+          done

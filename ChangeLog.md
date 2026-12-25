@@ -2,6 +2,13 @@
 
 All notable changes to the `erikespinoza/homebrew-tap` repository will be documented in this file.
 
+## [2026.12.24] - Add `ssh-relay-helper` Formula & Pure-Go Bazel Rebuild Workflow
+
+### Added
+- **`Formula/ssh-relay-helper.rb`**: Pre-built binary formula for `ssh_relay_helper` supporting macOS Apple Silicon (`darwin/arm64`) and Linux (`linux/amd64`), tracking `erikespinoza/ssh-relay:master`.
+- **`.github/workflows/rebuild-ssh-relay-helper.yml`**: Scheduled weekly workflow (Wednesday at 04:23 UTC, `23 4 * * 3`) using `bazel-contrib/setup-bazel@0.19.2` to build `//helper/cmd:ssh_relay_helper` with `--@rules_go//go/config:pure=true` (`CGO_ENABLED=0` equivalent), publish releases, and update `Formula/ssh-relay-helper.rb` under the `tap-formula-update` concurrency group.
+- **`README.md`**: Documented `ssh-relay-helper` installation, upgrade, and build behavior.
+
 ## [2026.12.20] - Sync `huproxyclient` Upstream Documentation
 
 ### Changed
