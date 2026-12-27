@@ -1,20 +1,20 @@
-# commit: 004f3ea52e28fe56e5c61d4cc74a302d4b9361a475217f9bf91b10224feaac16
+# commit: 408358a78b2d4206aeaba14e1de8a3c9d4d85b2b5d5423aea06a8b71b1e210ae
 class GatekeeperClient < Formula
   desc "Pure-Go SSH ProxyCommand helper for the gatekeeper corp-relay-v4 server"
   homepage "https://github.com/erikespinoza/gatekeeper"
-  version "2026.12.25"
+  version "2026.12.27"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-2026.12.25/gatekeeper-client-2026.12.25-darwin-arm64.tar.gz"
-      sha256 "1c93f8635fd606ef92df425386643005db3711a10624573da957b7599b78ff49"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-2026.12.27/gatekeeper-client-2026.12.27-darwin-arm64.tar.gz"
+      sha256 "b1a533851bd782fad361a670bfd1b0e2a296bfe34259e61a5f7bf46b2bc4baf6"
     end
   end
 
   on_linux do
     if Hardware::CPU.intel?
-      url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-2026.12.25/gatekeeper-client-2026.12.25-linux-amd64.tar.gz"
-      sha256 "dc6fff8a7be92c8329b75562b53fc524af0378621518400ba2b4b6c6b150e16a"
+      url "https://github.com/erikespinoza/homebrew-tap/releases/download/gatekeeper-client-2026.12.27/gatekeeper-client-2026.12.27-linux-amd64.tar.gz"
+      sha256 "dcb0de96b8111d05e044e1b4a61a9bf4f6f538edda9043eff451c3aaf12d7d88"
     end
   end
 
